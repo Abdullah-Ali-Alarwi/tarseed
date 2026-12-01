@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 
 import {
   FiUser,
+  FiMail,
   FiLock,
   FiBriefcase,
   FiUserPlus,
@@ -40,6 +41,7 @@ export default function CreateAccountPage() {
 
   const [form, setForm] = useState({
     name: "",
+    email: "",
     username: "",
     password: "",
     companyname: "",
@@ -77,6 +79,7 @@ export default function CreateAccountPage() {
     setSuccess("");
 
     const name = form.name.trim();
+    const email = form.email.trim().toLowerCase();
     const username = normalizeUsername(form.username);
     const companyname = form.companyname.trim();
     const password = form.password;
@@ -85,8 +88,19 @@ export default function CreateAccountPage() {
     // VALIDATION
     // =========================================
 
-    if (!name || !username || !password || !companyname) {
+    if (!name || !email || !username || !password || !companyname) {
       setError("يرجى تعبئة جميع الحقول.");
+      return;
+    }
+
+    // التحقق من صحة البريد الإلكتروني.
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setError("يرجى إدخال بريد إلكتروني صحيح.");
+      return;
+    }
+
+    if (email.length > 254) {
+      setError("البريد الإلكتروني طويل جداً.");
       return;
     }
 
@@ -135,6 +149,7 @@ export default function CreateAccountPage() {
 
       const userData = {
         name,
+        email,
         username,
         password,
       };
@@ -193,6 +208,7 @@ export default function CreateAccountPage() {
 
       setForm({
         name: "",
+        email: "",
         username: "",
         password: "",
         companyname: "",
@@ -297,6 +313,35 @@ export default function CreateAccountPage() {
                       className={`${inputClass} pr-11`}
                     />
                   </div>
+                </div>
+
+                {/* EMAIL */}
+
+                <div>
+                  <label className="mb-2 block text-sm font-medium text-slate-600">
+                    البريد الإلكتروني
+                  </label>
+
+                  <div className="relative">
+                    <FiMail className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400" />
+
+                    <input
+                      type="email"
+                      name="email"
+                      value={form.email}
+                      onChange={handleChange}
+                      placeholder="example@gmail.com"
+                      dir="ltr"
+                      autoComplete="email"
+                      required
+                      maxLength={254}
+                      className={`${inputClass} pr-11`}
+                    />
+                  </div>
+
+                  <p className="mt-2 text-xs text-slate-400">
+                    سنستخدم هذا البريد لإرسال رسالة الترحيب ومعلومات حسابك.
+                  </p>
                 </div>
 
                 {/* USERNAME */}
