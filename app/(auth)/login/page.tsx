@@ -84,43 +84,39 @@ export default function LoginPage() {
 
       if (userError) {
         console.error("User Data Error:", userError);
-
         await supabase.auth.signOut();
-
         throw new Error("تعذر تحميل بيانات المستخدم");
       }
 
       if (!user) {
         await supabase.auth.signOut();
-
         throw new Error("لا يوجد سجل مستخدم مرتبط بحساب الدخول");
       }
 
       // 4. التأكد من تطابق اسم المستخدم
-      if (user.username !== username) {
+      if (
+        user.username?.normalize("NFC").toLowerCase() !==
+        username.normalize("NFC").toLowerCase()
+      ) {
         await supabase.auth.signOut();
-
         throw new Error("بيانات الحساب غير متطابقة");
       }
 
       // 5. التحقق من حالة الحساب
       if (user.isActive !== true || user.status !== "active") {
         await supabase.auth.signOut();
-
         throw new Error("الحساب غير نشط، يرجى التواصل مع المسؤول");
       }
 
       // 6. التحقق من نوع الحساب
       if (!["platform", "erp", "owner"].includes(user.type)) {
         await supabase.auth.signOut();
-
         throw new Error("نوع الحساب غير معروف");
       }
 
       // 7. التحقق من ارتباط مستخدم ERP بالشركة
       if ((user.type === "erp" || user.type === "owner") && !user.companyId) {
         await supabase.auth.signOut();
-
         throw new Error("هذا الحساب غير مرتبط بأي شركة");
       }
 
@@ -142,13 +138,15 @@ export default function LoginPage() {
 
         is_active: user.isActive,
         status: user.status,
+
+        password_reset_required:
+          authData.user.app_metadata?.password_reset_required === true,
       };
 
-      // 9. حفظ بيانات المستخدم في localStorage
+      // 9. حفظ بيانات المستخدم
       localStorage.setItem("authUser", JSON.stringify(authUser));
 
-      // 10. إعداد Cookies للتوافق مع proxy.ts الحالي
-      // هذه القيم مؤقتة للتوجيه فقط وليست وسيلة حماية أمنية.
+      // 10. إعداد Cookies
       const cookieOptions = "path=/; max-age=86400; SameSite=Lax";
 
       document.cookie = `token=${encodeURIComponent(
@@ -169,7 +167,7 @@ export default function LoginPage() {
 
       // 11. التوجيه حسب نوع الحساب
       if (user.type === "platform") {
-        router.replace("/wezzan/dashboard");
+        router.replace("/wezzan");
       } else {
         router.replace("/erp");
       }
@@ -190,16 +188,13 @@ export default function LoginPage() {
       className="flex min-h-screen items-center justify-center bg-slate-100 p-4"
     >
       <div className="w-full max-w-md rounded-2xl border border-slate-200/70 bg-white p-8 shadow-lg shadow-slate-200/50">
-        {/* Header */}
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold text-[#0E1F33]">Wezzan</h1>
 
           <p className="mt-2 text-sm text-gray-500">تسجيل الدخول إلى حسابك</p>
         </div>
 
-        {/* Login Form */}
         <form onSubmit={handleLogin} className="space-y-5">
-          {/* Username */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-gray-700">
               اسم المستخدم
@@ -213,11 +208,10 @@ export default function LoginPage() {
               autoComplete="username"
               required
               disabled={loading}
-              className="w-full rounded-xl border border-gray-300 bg-slate-50/50 p-3.5 text-sm outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:border-[#0E1F33] focus:bg-white focus:ring-4 focus:ring-[#0E1F33]/10 disabled:cursor-not-allowed disabled:bg-gray-100"
+              className="w-full rounded-xl border border-gray-300 bg-slate-50/50 p-3.5 text-sm outline-none transition-all placeholder:text-gray-400 hover:border-gray-400 focus:border-[#0E1F33] focus:bg-white focus:ring-4 focus:ring-[#0E1F33]/10 disabled:cursor-not-allowed disabled:bg-gray-100"
             />
           </div>
 
-          {/* Password */}
           <div>
             <label className="mb-2 block text-sm font-semibold text-gray-700">
               كلمة المرور
@@ -231,36 +225,41 @@ export default function LoginPage() {
               autoComplete="current-password"
               required
               disabled={loading}
-              className="w-full rounded-xl border border-gray-300 bg-slate-50/50 p-3.5 text-sm outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-400 focus:border-[#0E1F33] focus:bg-white focus:ring-4 focus:ring-[#0E1F33]/10 disabled:cursor-not-allowed disabled:bg-gray-100"
+              className="w-full rounded-xl border border-gray-300 bg-slate-50/50 p-3.5 text-sm outline-none transition-all placeholder:text-gray-400 hover:border-gray-400 focus:border-[#0E1F33] focus:bg-white focus:ring-4 focus:ring-[#0E1F33]/10 disabled:cursor-not-allowed disabled:bg-gray-100"
             />
           </div>
 
-          {/* Error */}
+          <div className="flex justify-start">
+            <Link
+              href="/forgot-password"
+              className="text-sm font-semibold text-[#0E1F33] transition-colors hover:text-blue-700 hover:underline"
+            >
+              نسيت كلمة المرور؟
+            </Link>
+          </div>
+
           {error && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm text-red-600">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3.5 text-sm leading-7 text-red-600">
               {error}
             </div>
           )}
 
-          {/* Submit Button */}
           <button
             type="submit"
             disabled={loading}
-            className="flex w-full items-center justify-center rounded-xl bg-[#0E1F33] p-3.5 font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#193653] hover:shadow-md disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex w-full items-center justify-center rounded-xl bg-[#0E1F33] p-3.5 font-semibold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:bg-[#193653] hover:shadow-md disabled:translate-y-0 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {loading ? "جارٍ تسجيل الدخول..." : "تسجيل الدخول"}
           </button>
 
-          {/* Back to Home */}
           <Link
             href="/"
-            className="mt-3 flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3.5 font-semibold text-[#0E1F33] transition-all duration-200 hover:border-slate-300 hover:bg-slate-200"
+            className="mt-3 flex w-full items-center justify-center rounded-xl border border-slate-200 bg-slate-100 p-3.5 font-semibold text-[#0E1F33] transition-all hover:border-slate-300 hover:bg-slate-200"
           >
             العودة للصفحة الرئيسية
           </Link>
         </form>
 
-        {/* Footer */}
         <div className="mt-8 border-t border-slate-100 pt-5 text-center">
           <p className="text-xs font-medium tracking-wide text-gray-400">
             WEZZAN ERP Management System
